@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { Header } from "./components/Header";
 import { BasePage } from "./BasePage";
 
-export class InventoryPage extends BasePage{
+export class InventoryPage extends BasePage {
     override readonly url: string = "/inventory.html";
 
     readonly header: Header;
@@ -32,7 +32,9 @@ export class InventoryPage extends BasePage{
     }
 
     itemByName(name: string): Locator {
-        return this.items.filter({ has: this.page.locator('[data-test="inventory-item-name"]', { hasText: name }) }).first();
+        return this.items
+            .filter({ has: this.page.locator('[data-test="inventory-item-name"]', { hasText: name }) })
+            .first();
     }
 
     async expectOpened(): Promise<void> {
@@ -71,5 +73,43 @@ export class InventoryPage extends BasePage{
             // Зображення
             await expect(item.locator("img")).toBeVisible();
         }
+    }
+
+    // =========================
+    // LR-9: методы для корзины
+    // =========================
+
+    async openCart(): Promise<void> {
+        await this.cartLink.click();
+    }
+
+    async getCartBadgeCount(): Promise<number> {
+        // badge отсутствует, когда в корзине 0 товаров
+        if (await this.cartBadge.count() === 0) return 0;
+
+        const text = (await this.cartBadge.innerText()).trim();
+        return Number(text);
+    }
+
+    async expectCartBadge(count: number): Promise<void> {
+        if (count === 0) {
+            await expect(this.cartBadge).toHaveCount(0);
+        } else {
+            await expect(this.cartBadge).toHaveText(String(count));
+        }
+    }
+
+    async addItem(name: string): Promise<void> {
+        const item = this.itemByName(name);
+        await expect(item).toBeVisible();
+
+        await item.locator('button:has-text("Add to cart")').click();
+    }
+
+    async removeItem(name: string): Promise<void> {
+        const item = this.itemByName(name);
+        await expect(item).toBeVisible();
+
+        await item.locator('button:has-text("Remove")').click();
     }
 }
